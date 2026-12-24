@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bein Einecha tefillin aligner</title>
+<meta name="description" content="A free camera tool that checks whether your tefillin shel rosh sits in the middle, between your eyes, and shows which way to move it.">
+<meta name="theme-color" content="#0f1b2d">
+<style>
+/* Plan: looks like the phone's own camera. Deep navy, system type, white guide lines, green only when something is right.
+   Layout: the camera fills the screen; a small status chip floats at the top, one instruction card at the bottom. */
+:root{
+  color-scheme:dark;
+  --bg:#0f1b2d; --card:rgba(15,27,45,.78); --text:#f4f1ea; --dim:rgba(226,228,235,.62);
+  --good:#30d158; --warn:#ffd60a; --bad:#ff6961;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.35;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+@font-face{font-family:"Quote Times";font-weight:400;src:local("Times New Roman"),local("TimesNewRomanPSMT"),url(data:font/woff2;base64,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) format("woff2")}
+@font-face{font-family:"Quote Times";font-weight:700;src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),url(data:font/woff2;base64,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) format("woff2")}
+.intro{height:100%;height:100svh;display:flex;flex-direction:column;gap:26px;padding:20px;max-width:420px;margin:0 auto;overflow-y:auto}
+.intro::before,.intro::after{content:"";flex:1 1 0}
+.intro::before{flex-grow:1.45}   /* the bold name on top makes a measured middle look too high */
+body.is-live .intro,body.is-photo .intro{display:none}
+.mark{margin:0 0 10px;color:var(--text)}
+.mark svg{display:block;width:100%;height:auto}
+.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pasuk{margin:0;text-align:center;font-family:"Quote Times","Times New Roman",Times,serif;font-size:20px;line-height:1.4;color:rgba(232,232,234,.78)}
+.pasuk blockquote{margin:0 auto;max-width:320px;text-wrap:balance}
+.pasuk b{font-weight:700;color:var(--text)}
+.pasuk figcaption{margin-top:8px;font-size:15px;color:var(--dim)}
+.start{display:flex;align-items:center;gap:12px}
+.start .btn{flex:1}
+.help{flex:none;width:44px;height:44px;margin-right:-4px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.help i{width:30px;height:30px;border:1.5px solid rgba(244,241,234,.45);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:600;color:var(--text)}
+.help:active{opacity:.6}
+.how{width:min(360px,calc(100vw - 32px));max-height:calc(100% - 32px);padding:22px 20px 20px;border:0;border-radius:22px;background:#1a2940;color:var(--text)}
+.how::backdrop{background:rgba(6,12,22,.66)}
+.how h2{margin:0 0 12px;font-size:20px}
+.how ol{margin:0 0 18px;padding-left:22px;display:grid;gap:9px;font-size:16px;line-height:1.4}
+.how li::marker{color:var(--dim)}
+.how .btn{width:100%}
+@media (max-height:520px){.intro{gap:14px} .mark{margin:0} .note{min-height:1.4em} .pasuk{font-size:18px}}
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{border:0;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:600;cursor:pointer;background:#1d2c44;color:var(--text)}
+.btn.primary{background:var(--text);color:var(--bg)}
+.btn:active{opacity:.7}
+.note{font-size:15px;color:var(--warn);min-height:2.7em}
+</style>
+<div class="intro" id="intro">
+  <div>
+    <!-- Wordmark outlines: English from Bona Nova (SIL Open Font License 1.1), Hebrew from Keter YG by Yoram Gnat (GPL 2 with font exception) -->
+    <h1 class="mark"><span>Bein Einecha</span><svg viewBox="0 0 350 114" aria-hidden="true"><path fill="currentColor" d="M0.78 40V38.8Q2.3 38.69 2.98 38.01Q3.66 37.34 3.66 34.78V10.49Q3.66 7.93 2.9 7.22Q2.14 6.51 0 6.46V5.26H3.66Q6.58 5.26 8.78 5.18Q10.97 5.1 13.11 5.05Q15.25 5 17.97 5Q24.19 5 27.16 6.99Q30.14 8.97 30.14 12.26Q30.14 15.24 28.18 17.22Q26.22 19.21 22.83 19.94V20.04Q27.63 20.57 30.27 22.89Q32.91 25.22 32.91 29.08Q32.91 32.06 31.34 34.54Q29.78 37.02 26.54 38.51Q23.3 40 18.18 40ZM12.01 20.67Q12.69 20.2 13.29 20.07Q13.9 19.94 14.73 19.89Q17.81 19.63 19.54 17.75Q21.26 15.87 21.26 12.78Q21.26 10.69 20.45 9.49Q19.64 8.29 18.41 7.77Q17.19 7.25 15.83 7.25Q13.58 7.25 12.8 7.85Q12.01 8.45 12.01 10.49ZM15.1 37.75Q18.39 37.75 20.35 36.5Q22.31 35.25 23.17 33.29Q24.03 31.33 24.03 29.13Q24.03 25.43 21.84 23.75Q19.64 22.08 16.3 22.08Q14.21 22.08 13.11 22.79Q12.01 23.49 12.01 25.16V34.78Q12.01 36.6 12.59 37.18Q13.16 37.75 15.1 37.75ZM49.73 40.78Q46.18 40.78 43.28 39.27Q40.38 37.75 38.68 34.93Q36.99 32.11 36.99 28.25Q36.99 24.07 38.87 21.14Q40.75 18.22 43.85 16.7Q46.96 15.19 50.51 15.19Q55.32 15.19 57.8 17.77Q60.28 20.36 60.28 24.54L44.87 26.47Q45.19 30.91 47.49 32.84Q49.78 34.78 52.81 34.78Q54.33 34.78 56.26 34.23Q58.19 33.68 59.76 32.22L60.6 33.05Q59.13 36.55 56.6 38.67Q54.07 40.78 49.73 40.78ZM48.95 17.43Q47.17 17.43 46.07 19.29Q44.98 21.14 44.82 24.38L52.4 23.44Q52.29 20.99 51.53 19.21Q50.78 17.43 48.95 17.43ZM73.92 34.25Q73.92 36.19 74.18 37.15Q74.44 38.12 75.12 38.43Q75.8 38.75 77.05 38.8V40H63.73V38.8Q64.62 38.75 65.14 38.43Q65.66 38.12 65.87 37.15Q66.08 36.19 66.08 34.25V22.24Q66.08 21.46 65.79 21.19Q65.51 20.93 64.93 20.93Q64.51 20.93 64.02 21.04Q63.52 21.14 62.95 21.35L62.43 20.15L73.81 14.87L74.13 15.19Q74.07 15.97 74 17.62Q73.92 19.26 73.92 21.77ZM70.26 12.31Q68.33 12.31 67.02 10.98Q65.72 9.65 65.72 7.82Q65.72 5.99 67.02 4.63Q68.33 3.28 70.26 3.28Q72.14 3.28 73.45 4.63Q74.75 5.99 74.75 7.82Q74.75 9.65 73.45 10.98Q72.14 12.31 70.26 12.31ZM106.1 34.25Q106.1 36.19 106.36 37.15Q106.62 38.12 107.3 38.43Q107.98 38.75 109.23 38.8V40H95.91V38.8Q96.8 38.75 97.32 38.43Q97.84 38.12 98.05 37.15Q98.26 36.19 98.26 34.25V23.86Q98.26 22.34 97.79 21.38Q97.32 20.41 95.49 20.41Q94.5 20.41 93.27 20.72Q92.04 21.04 90.43 22.08V34.25Q90.43 36.19 90.69 37.15Q90.95 38.12 91.63 38.43Q92.31 38.75 93.56 38.8V40H80.24V38.8Q81.13 38.75 81.65 38.43Q82.17 38.12 82.38 37.15Q82.59 36.19 82.59 34.25V22.24Q82.59 21.46 82.3 21.19Q82.01 20.93 81.44 20.93Q80.81 20.93 79.98 21.14L79.46 19.94L90.32 14.87L90.63 15.19Q90.53 15.66 90.4 17.17Q90.27 18.69 90.27 20.25H90.43Q91.47 19.05 92.88 17.9Q94.29 16.75 96.04 15.97Q97.79 15.19 99.83 15.19Q103.07 15.19 104.58 16.73Q106.1 18.27 106.1 21.66ZM295.28 24.3Q295.28 26.76 295.72 28.98Q296.16 31.2 296.7 32.62Q297.24 34.03 297.68 36.13Q298.11 38.23 298.11 40.47Q298.11 42.18 297.09 45.15Q296.06 48.11 294.01 50.63L293.42 51.38L293.89 50.6Q293.58 50.88 293.02 51.49Q292.46 52.09 292.3 52.4L290.72 55.11V52.28Q290.75 51.94 290.75 51.91L290.81 51.44Q290.78 51.78 290.78 51.78Q290.81 51.63 291.15 50.51Q291.49 49.39 291.71 48.16Q291.93 46.93 291.93 45.69Q291.93 44.29 291.74 42.41Q291.55 40.53 291.21 38.03Q290.87 35.52 290.87 35.43Q290.65 34.19 290.14 32.03Q289.63 29.87 289.38 28.19Q289.13 26.51 289.13 24.52Q289.13 21.94 289.58 20.04Q290.03 18.15 291.18 16.34L286.61 13.02L286.36 11.71L287.45 9.1L286.98 8.1Q287.76 5.37 290.78 3.5L291.93 2.73L292.11 3.5Q292.46 6.02 293.67 7.2Q293.98 7.42 294.32 7.62Q294.66 7.82 294.74 7.89Q294.82 7.95 294.99 8.04Q295.16 8.13 295.19 8.15Q295.22 8.17 295.41 8.26Q295.6 8.35 295.74 8.43Q295.88 8.51 296.25 8.69Q296.62 8.88 297.06 9.1Q298.64 9.78 298.64 11.21V11.43Q298.24 13.61 297.55 15.16Q296.87 16.72 295.47 18.18Q295.35 18.95 295.35 20.04Q295.35 20.66 295.32 22.11Q295.28 23.55 295.28 24.3ZM303.15 10.72Q304.27 6.08 306.35 3.94L306.97 4.16L307.6 3.94Q308.09 4.5 308.68 5.21Q309.27 5.93 309.4 6.08Q309.52 6.24 309.93 6.53Q310.33 6.83 310.66 6.94Q310.98 7.05 311.76 7.3Q312.01 7.36 312.38 7.47Q312.76 7.58 312.88 7.62Q313.01 7.67 313.24 7.78Q313.47 7.89 313.67 8.04Q313.88 8.2 314.19 8.45Q314.5 8.69 314.96 9.13Q316.49 10.56 316.49 14.63Q316.49 16.75 316.01 18.86Q315.52 20.97 313.75 26.63L313.47 27.53L310.11 26.01V25.42Q310.11 24.3 310.25 22.51Q310.39 20.73 310.39 20.13Q310.39 19.67 310.46 18.88Q310.52 18.08 310.52 17.74Q310.52 17.15 310.41 16.78Q310.3 16.4 309.9 15.98Q309.49 15.56 308.51 15.35Q307.53 15.13 306.01 15.13H305.45L304.18 11.93ZM334.27 7.3Q337.38 7.3 339.77 6.98H339.83Q340.92 6.98 341.76 7.39Q342.6 7.79 343.15 8.4Q343.69 9.01 344.08 10.06Q344.47 11.12 344.67 12.02Q344.87 12.92 344.98 14.31Q345.09 15.69 345.1 16.59Q345.12 17.49 345.12 18.92V19.79V21.47Q345.12 24.7 345.27 26.52Q345.43 28.34 345.99 30.05L350 29.37L349.81 30.49Q349.72 31.02 349.49 32.34Q349.25 33.66 349.18 34.05Q349.1 34.44 348.9 35.37Q348.69 36.3 348.51 36.78Q348.32 37.26 348.04 37.98Q347.76 38.69 347.39 39.38Q345.12 39.69 340.41 40.39Q335.7 41.09 333.54 41.35Q331.38 41.62 327.9 41.9Q324.41 42.18 321.15 42.18H320.28V41.31Q320.28 37.48 321.8 33.1L322.05 32.41L322.74 32.48Q323.73 32.6 324.57 32.6Q328.46 32.6 339.09 30.98V17.43Q339.09 17.15 339.01 16.79Q338.93 16.44 338.59 15.91Q338.25 15.38 337.66 15.13H324.23L323.11 11.83L322.05 10.84Q323.2 6.61 325.38 4.62L326 4L326.62 4.62Q329.08 7.3 331.78 7.3ZM0.78 98V96.8Q2.3 96.69 2.98 96.01Q3.66 95.34 3.66 92.78V68.49Q3.66 65.93 2.9 65.22Q2.14 64.51 0 64.46V63.26H25.65V70.57H24.45Q24.34 68.33 22.91 66.92Q21.47 65.51 18.49 65.51H14.31Q13.22 65.51 12.62 66.08Q12.01 66.66 12.01 68.49V78.78Q12.43 78.46 13.03 78.36Q13.63 78.25 14.47 78.25H19.54Q21.1 78.25 22.15 77.37Q23.19 76.48 23.25 74.91H24.45V83.79H23.25Q23.19 81.86 22.15 81.18Q21.1 80.5 19.54 80.5H14.57Q13.16 80.5 12.59 80.97Q12.01 81.44 12.01 82.8V92.78Q12.01 94.6 12.82 95.18Q13.63 95.75 15.99 95.75H20.95Q24.08 95.75 25.91 93.87Q27.74 91.99 27.95 89.38H29.15L28.73 98ZM42.84 92.25Q42.84 94.19 43.1 95.15Q43.36 96.12 44.04 96.43Q44.72 96.75 45.97 96.8V98H32.65V96.8Q33.54 96.75 34.06 96.43Q34.58 96.12 34.79 95.15Q35 94.19 35 92.25V80.24Q35 79.46 34.71 79.19Q34.43 78.93 33.85 78.93Q33.43 78.93 32.94 79.04Q32.44 79.14 31.87 79.35L31.34 78.15L42.73 72.87L43.04 73.19Q42.99 73.97 42.91 75.62Q42.84 77.26 42.84 79.77ZM39.18 70.31Q37.25 70.31 35.94 68.98Q34.63 67.65 34.63 65.82Q34.63 63.99 35.94 62.63Q37.25 61.28 39.18 61.28Q41.06 61.28 42.37 62.63Q43.67 63.99 43.67 65.82Q43.67 67.65 42.37 68.98Q41.06 70.31 39.18 70.31ZM75.01 92.25Q75.01 94.19 75.28 95.15Q75.54 96.12 76.22 96.43Q76.9 96.75 78.15 96.8V98H64.83V96.8Q65.72 96.75 66.24 96.43Q66.76 96.12 66.97 95.15Q67.18 94.19 67.18 92.25V81.86Q67.18 80.34 66.71 79.38Q66.24 78.41 64.41 78.41Q63.42 78.41 62.19 78.72Q60.96 79.04 59.34 80.08V92.25Q59.34 94.19 59.6 95.15Q59.87 96.12 60.54 96.43Q61.22 96.75 62.48 96.8V98H49.16V96.8Q50.04 96.75 50.57 96.43Q51.09 96.12 51.3 95.15Q51.51 94.19 51.51 92.25V80.24Q51.51 79.46 51.22 79.19Q50.93 78.93 50.36 78.93Q49.73 78.93 48.9 79.14L48.37 77.94L59.24 72.87L59.55 73.19Q59.45 73.66 59.32 75.17Q59.19 76.69 59.19 78.25H59.34Q60.39 77.05 61.8 75.9Q63.21 74.75 64.96 73.97Q66.71 73.19 68.75 73.19Q71.99 73.19 73.5 74.73Q75.01 76.27 75.01 79.66ZM93.56 98.78Q90.01 98.78 87.11 97.27Q84.21 95.75 82.51 92.93Q80.81 90.11 80.81 86.25Q80.81 82.07 82.69 79.14Q84.57 76.22 87.68 74.7Q90.79 73.19 94.34 73.19Q99.15 73.19 101.63 75.77Q104.11 78.36 104.11 82.54L88.7 84.47Q89.01 88.91 91.31 90.84Q93.61 92.78 96.64 92.78Q98.16 92.78 100.09 92.23Q102.02 91.68 103.59 90.22L104.43 91.05Q102.96 94.55 100.43 96.67Q97.9 98.78 93.56 98.78ZM92.78 75.43Q91 75.43 89.9 77.29Q88.81 79.14 88.65 82.38L96.22 81.44Q96.12 78.99 95.36 77.21Q94.6 75.43 92.78 75.43ZM118.9 98.78Q115.5 98.78 112.84 97.27Q110.17 95.75 108.66 92.99Q107.14 90.22 107.14 86.4Q107.14 83.01 108.42 80.53Q109.7 78.04 111.76 76.43Q113.83 74.81 116.31 74Q118.79 73.19 121.19 73.19Q123.02 73.19 125.16 73.58Q127.31 73.97 128.56 74.86V82.85H127.36Q126.68 78.88 124.82 77.16Q122.97 75.43 120.93 75.43Q118.58 75.43 117.04 77.76Q115.5 80.08 115.5 84.1Q115.5 87.24 116.44 89.15Q117.38 91.05 118.92 91.91Q120.46 92.78 122.29 92.78Q123.49 92.78 125.27 92.23Q127.04 91.68 128.61 90.22L129.45 91.05Q128.09 94.34 125.63 96.56Q123.18 98.78 118.9 98.78ZM158.49 92.25Q158.49 94.19 158.75 95.15Q159.01 96.12 159.69 96.43Q160.37 96.75 161.63 96.8V98H148.31V96.8Q149.19 96.75 149.72 96.43Q150.24 96.12 150.45 95.15Q150.66 94.19 150.66 92.25V81.86Q150.66 80.34 150.19 79.38Q149.72 78.41 147.89 78.41Q146.9 78.41 145.67 78.72Q144.44 79.04 142.82 80.08V92.25Q142.82 94.19 143.08 95.15Q143.34 96.12 144.02 96.43Q144.7 96.75 145.96 96.8V98H132.63V96.8Q133.52 96.75 134.04 96.43Q134.57 96.12 134.78 95.15Q134.99 94.19 134.99 92.25V64.1Q134.99 63.31 134.7 63.05Q134.41 62.79 133.84 62.79Q133.42 62.79 132.92 62.9Q132.43 63 131.85 63.21L131.33 62.01L142.72 56.73L143.03 57.04Q142.98 57.83 142.9 59.47Q142.82 61.12 142.82 63.63V78.25Q143.87 77.05 145.28 75.9Q146.69 74.75 148.44 73.97Q150.19 73.19 152.22 73.19Q155.46 73.19 156.98 74.73Q158.49 76.27 158.49 79.66ZM170.35 98.78Q167.48 98.78 166.09 97.06Q164.71 95.34 164.71 93.09Q164.71 89.64 167.87 87.5Q171.03 85.36 177.66 83.58V80.81Q177.66 78.36 176.65 77.29Q175.63 76.22 173.8 76.22Q171.29 76.22 169.65 78.1Q168 79.98 167.37 83.16H166.17V75.64Q167.95 74.75 170.79 73.97Q173.64 73.19 176.99 73.19Q186.02 73.19 186.02 80.19V91.57Q186.02 92.78 186.34 93.43Q186.65 94.08 187.59 94.08Q188.11 94.08 188.76 93.85Q189.42 93.61 190.15 92.93L190.99 93.77Q189.84 96.17 187.96 97.35Q186.07 98.52 183.67 98.52Q181.11 98.52 179.73 97.5Q178.34 96.49 177.77 94.55H177.66Q176.46 96.64 174.48 97.71Q172.49 98.78 170.35 98.78ZM174.43 94.08Q175.47 94.08 176.28 93.59Q177.09 93.09 177.66 92.46V85.67Q175.26 86.35 174.03 87.45Q172.81 88.54 172.41 89.64Q172.02 90.74 172.02 91.47Q172.02 92.57 172.65 93.32Q173.28 94.08 174.43 94.08ZM253.41 105.83Q253.41 104.16 253.33 102.57Q253.25 100.98 253.18 99.82Q253.1 98.65 252.8 96.52Q252.51 94.39 252.34 93.15Q252.17 91.91 251.65 88.52Q251.14 85.13 250.83 83.02V80.9Q250.83 80.25 250.95 79.56Q251.08 78.88 251.42 77.95Q251.76 77.02 251.93 76.61Q252.1 76.21 252.68 74.98Q253.25 73.75 253.32 73.6Q249.83 73.97 246.45 73.97H246.38Q244.95 73.81 243.93 73.67Q242.9 73.53 241.83 73.28Q240.76 73.04 240.34 72.93Q239.92 72.82 238.52 72.4Q237.12 71.98 236.62 71.82L236.16 69.55L235.13 68.53Q235.63 66.6 236.33 65.23Q237.03 63.87 238.46 62.44L239.11 61.81L239.7 62.47Q239.82 62.62 240.21 63.55Q240.6 64.49 241.04 64.58Q244.58 65.3 249.34 65.3Q254.06 65.3 259.94 64.49Q261.8 68.03 261.8 71.76V72.2Q260.12 73.32 259.35 74.3Q258.57 75.27 258.57 76.55V76.61Q258.07 79.44 258.07 82.58Q258.07 85.32 258.65 90.18Q259.22 95.05 259.22 97.38Q259.22 99.12 259.07 100.42Q259.07 101.89 258.94 102.97Q258.94 104.87 258.29 106.8Q257.64 108.73 255.49 111.71L254.93 112.46L252.97 110.9Q253.41 107.33 253.41 105.83ZM266.03 68.72Q267.15 64.08 269.23 61.94L269.85 62.16L270.48 61.94Q270.97 62.5 271.56 63.21Q272.16 63.93 272.28 64.08Q272.4 64.24 272.81 64.53Q273.21 64.83 273.54 64.94Q273.87 65.05 274.64 65.3Q274.89 65.36 275.26 65.47Q275.64 65.58 275.76 65.62Q275.89 65.67 276.12 65.78Q276.35 65.89 276.55 66.04Q276.76 66.2 277.07 66.45Q277.38 66.69 277.84 67.13Q279.37 68.56 279.37 72.63Q279.37 74.75 278.89 76.86Q278.4 78.97 276.63 84.63L276.35 85.53L272.99 84.01V83.42Q272.99 82.3 273.13 80.51Q273.27 78.73 273.27 78.13Q273.27 77.67 273.34 76.88Q273.4 76.08 273.4 75.74Q273.4 75.15 273.29 74.78Q273.18 74.4 272.78 73.98Q272.37 73.56 271.39 73.35Q270.41 73.13 268.89 73.13H268.33L267.06 69.93ZM299.64 90.69Q298.89 94.18 298.18 95.14Q296.87 95.92 295.52 96.51Q294.17 97.1 292.64 97.52Q291.12 97.94 290.12 98.16Q289.13 98.37 287.37 98.68Q285.62 98.99 284.96 99.12L284.31 99.27L284.03 98.68Q283.13 96.82 283.13 95.23Q283.13 93.03 285.15 90.6H285.52Q289.01 90.6 292.18 88.89L291.71 85.69Q291.55 84.32 291.43 80.16Q291.31 75.99 290.65 73.07Q289.81 72.38 289.07 71.92Q288.32 71.45 287.92 71.25Q287.51 71.05 286.24 70.46L285.59 70.15L286.46 67.6L285.99 66.6Q287.23 63.59 289.94 61.84L291.06 61.1L291.27 62.37Q291.4 63.09 291.65 63.46Q291.9 63.83 292.77 64.52Q294.76 65.67 295.94 66.88Q297.12 68.09 297.43 69.03L297.49 69.43Q297.27 70.49 296.84 71.4Q296.4 72.32 296.4 72.85V72.91Q296.22 74.31 296.22 75.27Q296.22 77.45 296.84 80.19Q297.46 82.92 298.39 86.05Q299.33 89.17 299.64 90.69ZM302.84 68.72Q303.96 64.08 306.04 61.94L306.66 62.16L307.28 61.94Q307.78 62.5 308.37 63.21Q308.96 63.93 309.09 64.08Q309.21 64.24 309.62 64.53Q310.02 64.83 310.35 64.94Q310.67 65.05 311.45 65.3Q311.7 65.36 312.07 65.47Q312.45 65.58 312.57 65.62Q312.69 65.67 312.93 65.78Q313.16 65.89 313.36 66.04Q313.56 66.2 313.88 66.45Q314.19 66.69 314.65 67.13Q316.18 68.56 316.18 72.63Q316.18 74.75 315.69 76.86Q315.21 78.97 313.44 84.63L313.16 85.53L309.8 84.01V83.42Q309.8 82.3 309.94 80.51Q310.08 78.73 310.08 78.13Q310.08 77.67 310.15 76.88Q310.21 76.08 310.21 75.74Q310.21 75.15 310.1 74.78Q309.99 74.4 309.59 73.98Q309.18 73.56 308.2 73.35Q307.22 73.13 305.7 73.13H305.14L303.87 69.93ZM325.01 74.34Q324.91 74.31 324.55 74.23Q324.2 74.16 323.98 74.09Q323.76 74.03 323.36 73.84Q322.95 73.66 322.63 73.44Q322.3 73.22 321.88 72.82Q321.46 72.41 321.09 71.89V71.11Q321.09 66.13 323.39 63.27L323.92 62.72L324.6 63.27Q327.65 65.82 332.25 67.38L333.27 67.72L332.78 68.19Q330.51 71.98 329.92 73.81Q329.95 75.65 330.69 77.64Q331.44 79.63 332.33 81.03Q333.21 82.42 333.94 84.12Q334.67 85.81 334.67 87.18Q337.25 85.5 339.18 81.73Q341.11 77.95 341.95 73.35Q341.85 73.32 340.97 73.05Q340.08 72.79 339.74 72.65Q339.4 72.51 338.7 72.18Q338 71.85 337.53 71.4Q337.07 70.95 336.69 70.36Q336.66 70.24 336.57 69.88Q336.48 69.52 336.41 69.03Q336.35 68.53 336.35 67.88Q336.35 66.26 337.3 64.77Q338.25 63.27 340.02 62.28L340.83 61.75L341.39 62.28Q342.23 63.46 343.28 64.33Q344.34 65.2 345.15 65.59Q345.96 65.98 347.28 66.55Q348.6 67.13 349.32 67.5L350 67.84L347.58 73.25L346.52 73.69Q346.49 76.64 346.04 79.25Q345.59 81.87 344.89 83.96Q344.19 86.06 343.02 87.96Q341.85 89.85 340.67 91.28Q339.49 92.72 337.77 94.08Q336.04 95.45 334.52 96.43Q332.99 97.41 330.87 98.45Q328.74 99.49 327.06 100.21Q325.38 100.92 323.02 101.82L322.05 102.26Q321.74 101.61 321.48 99.85Q321.21 98.09 321.21 97.01Q321.21 94.46 322.05 92.68L322.27 91.84Q322.36 91.84 322.98 91.75Q323.61 91.66 323.84 91.63Q324.07 91.6 324.69 91.5Q325.32 91.41 325.66 91.33Q326 91.25 326.59 91.11Q327.18 90.97 327.6 90.82Q328.02 90.66 328.53 90.48Q329.05 90.29 329.53 90.04Q330.01 89.79 330.45 89.51Q330.07 88.8 328.3 85.78Q326.53 82.77 325.63 80.56Q324.73 78.35 324.73 76.42Q324.73 75.43 325.01 74.34Z"/><path d="M213.1 27V108" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/><rect x="206.1" y="6" width="14" height="14" rx="2.5" fill="currentColor"/></svg></h1>
+  </div>
+  <div class="actions">
+    <div class="start">
+      <button class="btn primary" id="startBtn" type="button">Start camera</button>
+      <button class="help" id="helpBtn" type="button" aria-label="How it works" aria-haspopup="dialog"><i aria-hidden="true">?</i></button>
+    </div>
+    <div class="note" id="note" role="status"></div>
+  </div>
+  <figure class="pasuk">
+    <blockquote>“Bind them as a sign upon your hand, and let them be totafot <b>between your eyes</b>.”</blockquote>
+    <figcaption>Devarim 6:8</figcaption>
+  </figure>
+</div>
+
+<dialog class="how" id="how" aria-labelledby="howTitle">
+  <h2 id="howTitle">How it works</h2>
+  <ol>
+    <li>Put on your shel rosh and tap Start camera.</li>
+    <li>Hold the phone at eye level, about a foot away, and look straight at it.</li>
+    <li>Fit your face inside the corner marks until they turn green.</li>
+    <li>Follow the arrows until you see the green check. Your shel rosh is then in the middle, between your eyes.</li>
+  </ol>
+  <button class="btn primary" id="howClose" type="button">Got it</button>
+</dialog>
+
+<style>
+.stage{position:fixed;inset:0;display:none;background:var(--bg)}
+body.is-live .stage,body.is-photo .stage{display:block}
+#view{position:absolute;inset:0;width:100%;height:100%}
+.chip{position:absolute;top:11px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;background:var(--card);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:17px;line-height:22px;font-weight:600;white-space:nowrap;transition:color .2s}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--dim);transition:background .2s,box-shadow .2s}
+.chip[data-f="ok"]{color:var(--good)} .chip[data-f="ok"] i{background:var(--good);box-shadow:0 0 10px var(--good)}
+.chip[data-f="turn"]{color:var(--warn)} .chip[data-f="turn"] i{background:var(--warn)}
+.close{position:absolute;top:12px;right:14px;width:38px;height:38px;border-radius:50%;border:0;background:var(--card);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:17px;cursor:pointer}
+@media (max-width:350px){.chip{font-size:15px;padding:9px 11px;gap:6px}}
+.card{position:absolute;left:12px;right:12px;bottom:14px;max-width:460px;margin:0 auto;padding:12px 16px 12px;border-radius:20px;background:var(--card);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:8px}
+.say{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:50px}
+#msg{font-size:clamp(20px,6.6vw,25px);line-height:1.2;font-weight:700;margin:0}
+#sub{font-size:16px;line-height:20px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card[data-s="ok"] #msg{color:var(--good)}
+.card[data-s="left"] #msg,.card[data-s="right"] #msg,.card[data-s="far"] #msg,.card[data-s="close"] #msg,.card[data-s="high"] #msg,.card[data-s="low"] #msg,.card[data-s="side"] #msg{color:var(--warn)}
+.card[data-s="notef"] #msg{color:var(--bad)}
+.level{position:relative;height:14px}
+.level::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.22)}
+.level::after{content:"";position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:#fff}
+#dot{position:absolute;top:2px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--warn);transition:left .12s linear,background .2s,opacity .2s}
+.card[data-s="ok"] #dot{background:var(--good)}
+.card:not([data-s="ok"]):not([data-s="left"]):not([data-s="right"]) #dot{opacity:0}
+/* success mark: pops in once the bayit has held center for a moment */
+.done{position:absolute;left:50%;bottom:122px;width:80px;height:80px;margin-left:-40px;opacity:0;transform:scale(.5);pointer-events:none;transition:opacity .18s,transform .18s}
+.done svg{display:block;width:100%;height:100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.done .tick{stroke-dasharray:34;stroke-dashoffset:34}
+.done::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--good);opacity:0}
+.done.on{opacity:1;transform:scale(1);transition:opacity .12s,transform .45s cubic-bezier(.2,1.6,.35,1)}
+.done.on .tick{stroke-dashoffset:0;transition:stroke-dashoffset .32s ease-out .22s}
+.done.on::after{animation:ripple .8s ease-out .1s}
+@keyframes ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(2.1)}}
+</style>
+<div class="stage">
+  <canvas id="view" aria-label="Camera view with tefillin guide"></canvas>
+  <div class="chip" id="chip" data-f="none" role="status"><i></i><span id="chipText">Looking for your face</span></div>
+  <button class="close" id="stopBtn" type="button" aria-label="Close camera">✕</button>
+  <div class="done" id="done" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#30d158"/><path class="tick" d="M25 41.5l10.5 10.5L56 30" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <label id="hap" hidden><input type="checkbox" switch></label>
+  <div class="card" id="hud" data-s="wait" aria-live="polite">
+    <div class="say"><p id="msg">Looking for your face</p><span id="sub"></span></div>
+    <div class="level" aria-hidden="true"><div id="dot"></div></div>
+  </div>
+</div>
+
+<video id="cam" playsinline muted hidden></video>
+
+<script src="upload-ebeeab2b2aa5f238.js"></script>
+<script>
+/* Face model weights come from models.js and are served through a local fetch, so nothing is downloaded. */
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, opts) => {
+  const m = /tefmodels\/(\w+)\.(json|bin)$/.exec(String(url && url.url || url));
+  if (!m || !window.TEF_MODELS[m[1]]) return realFetch(url, opts);
+  const e = window.TEF_MODELS[m[1]];
+  if (m[2] === "bin") {
+    const b = atob(e.bin), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return Promise.resolve(new Response(u, {headers:{"content-type":"application/octet-stream"}}));
+  }
+  return Promise.resolve(new Response(e.json, {headers:{"content-type":"application/json"}}));
+};
+</script>
+<script src="upload-4eae6ad6461c82ad.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const video = $("cam"), view = $("view"), ctx = view.getContext("2d");
+const proc = document.createElement("canvas"), pctx = proc.getContext("2d", {willReadFrequently:true});
+const S = {mode:"idle", mirror:true, res:null, src:null, sw:0, sh:0, smooth:null, status:"wait", stream:null, seen:0};
+const TOL = 0.07;   // centered when the bayit's middle is within 7% of eye spacing (about 4 mm)
+const IPD_MM = 63;  // average adult distance between the eyes
+// Distance. Below FIT.min one pixel is more than about 1 mm on the face, too coarse to judge the center.
+// The upper limit is not a number: the whole face, plus room above the hairline for the bayit, has to fit on the screen.
+const FIT = {min:60, room:0.95, slack:0.06};
+
+/* ---------- face model ---------- */
+let human = null, modelsReady = null;
+function loadModels(){
+  if (modelsReady) return modelsReady;
+  const H = window.Human.Human || window.Human.default || window.Human;
+  human = new H({
+    modelBasePath:"tefmodels/", cacheModels:false, debug:false, warmup:"none", filter:{enabled:false},
+    face:{enabled:true, detector:{modelPath:"blazeface.json", maxDetected:1, rotation:false, minConfidence:0.3},
+      mesh:{enabled:true, modelPath:"facemesh.json"}, iris:{enabled:false}, attention:{enabled:false},
+      description:{enabled:false}, emotion:{enabled:false}, antispoof:{enabled:false}, liveness:{enabled:false}},
+    body:{enabled:false}, hand:{enabled:false}, object:{enabled:false}, gesture:{enabled:false}, segmentation:{enabled:false},
+  });
+  return modelsReady = human.load();
+}
+
+/* ---------- analysis ---------- */
+const mean = pts => pts.reduce((a,p)=>({x:a.x+p.x/pts.length, y:a.y+p.y/pts.length}), {x:0,y:0});
+const unit = p => { const n = Math.hypot(p.x,p.y) || 1; return {x:p.x/n, y:p.y/n}; };
+
+/* The part of the picture the person can actually see, in analysis pixels. The screen crops the camera
+   picture, and the light at the top and the card at the bottom cover some of it. */
+function seenArea(pw, ph){
+  if (S.mode !== "live") return {x0:0, x1:pw, y0:0, y1:ph};
+  const r = view.getBoundingClientRect(), k = Math.max(r.width/pw, r.height/ph);
+  const w = r.width/k, h = r.height/k, x = (pw-w)/2, y = (ph-h)/2;
+  return {x0:x, x1:x+w, y0:y+56/k, y1:y+h-118/k};
+}
+/* Too far, too close, or not all in the picture. Returns null when the distance and framing are right. */
+function checkFit(f, area){
+  const was = S.fit, ease = k => was === k ? FIT.slack : 0;      // a little stickiness so it does not flicker
+  if (f.d < FIT.min*(1+ease("far"))) return "far";
+  const top = f.frame.y1 + FIT.room, low = -1;                   // from the cheeks up to the top of a bayit
+  const aw = area.x1-area.x0, ah = area.y1-area.y0;
+  if ((f.frame.x1-f.frame.x0+0.35)*f.d > aw*(1-ease("close")) || (top-low)*f.d > ah*(1-ease("close"))) return "close";
+  const m = f.d*(["high","low","side"].includes(was) ? FIT.slack : 0);
+  const c = [f.toImg(0,top), f.toImg(0,low), f.toImg(f.frame.x0,0), f.toImg(f.frame.x1,0)];
+  if (Math.min(c[2].x,c[3].x) < area.x0-0.15*f.d+m || Math.max(c[2].x,c[3].x) > area.x1+0.15*f.d-m) return "side";
+  if (c[0].y < area.y0+m) return "high";
+  if (c[1].y > area.y1-m) return "low";
+  return null;
+}
+
+async function analyze(src, sw, sh){
+  const q = Math.min(1, 480/Math.min(sw, sh)), pw = Math.round(sw*q), ph = Math.round(sh*q);   // the short side is 480, whichever way the camera is turned
+  if (proc.width !== pw || proc.height !== ph){ proc.width = pw; proc.height = ph; }
+  pctx.drawImage(src, 0, 0, pw, ph);
+  const out = await human.detect(proc);
+  const fm = out.face && out.face[0] && out.face[0].mesh;
+  const area = seenArea(pw, ph);
+  if (!fm || fm.length < 468) return {status:"noface", pw, ph, area};
+  const P = i => ({x:fm[i][0], y:fm[i][1]});
+  // The eyes themselves: the corners of each eye opening. These stay put when the pupils
+  // move, and glasses frames do not shift them.
+  let A = mean([P(33), P(133)]), B = mean([P(362), P(263)]);
+  if (A.x > B.x) [A,B] = [B,A];
+  const M = mean([A,B]), d = Math.hypot(B.x-A.x, B.y-A.y);
+  // "Up" follows the face's own midline (nose bridge to mid-forehead), steadied by the eye line.
+  const e = unit({x:B.x-A.x, y:B.y-A.y});
+  const upEyes = {x:e.y, y:-e.x};
+  const br = P(168), fh = mean([P(9), P(151), P(10)]);
+  const upFace = unit({x:fh.x-br.x, y:fh.y-br.y});
+  const v = unit({x:upEyes.x+upFace.x, y:upEyes.y+upFace.y});
+  const u = {x:-v.y, y:v.x};
+  const toImg = (fx,fy) => ({x:M.x+u.x*fx*d+v.x*fy*d, y:M.y+u.y*fx*d+v.y*fy*d});
+  const toFace = p => ({x:((p.x-M.x)*u.x+(p.y-M.y)*u.y)/d, y:((p.x-M.x)*v.x+(p.y-M.y)*v.y)/d});
+  const lids = [[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],
+                [263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]].map(e => e.map(P));
+  const edge = [234,454,10,152].map(i => toFace(P(i)));
+  const frame = {x0:Math.min(edge[0].x,edge[1].x), x1:Math.max(edge[0].x,edge[1].x), y0:edge[3].y, y1:edge[2].y};
+  const face = {A,B,M,d,u,v,toImg,pw,ph,lids,frame,area,hairline:edge[2].y};
+  // Distance comes first: nothing below can be trusted, or turn green, until the face is the right size and all in view.
+  const fit = checkFit(face, area);
+  if (fit) return {...face, status:fit};
+  // Turned head: the nose bridge sits closer to one edge of the face than the other.
+  const along = p => (p.x-br.x)*u.x + (p.y-br.y)*u.y;
+  const l = Math.abs(along(P(234))), r = Math.abs(along(P(454)));
+  if (Math.abs(l-r)/(l+r) > 0.16) return {...face, status:"turn"};
+  const box = findBayit(pctx.getImageData(0,0,pw,ph), face);
+  if (!box) return {...face, status:"notef"};
+  return {...face, box, offset:box.cx, status: Math.abs(box.cx) <= TOL ? "ok" : (box.cx > 0 ? "right" : "left")};
+}
+
+
+/* Finds the bayit: a compact, very dark, box-shaped patch above the eyebrows.
+   Works in face coordinates (units of eye spacing), so head tilt does not matter.
+   The search band starts above the brows, which keeps glasses and eyebrows out of it. */
+function findBayit(img, f){
+  const GW = 96, GH = 64, X0 = -1.2, X1 = 1.2, Y0 = 0.6, Y1 = 2.15;
+  const lumAt = (fx,fy) => {
+    const p = f.toImg(fx,fy), x = p.x|0, y = p.y|0;
+    if (x < 0 || y < 0 || x >= img.width || y >= img.height) return -1;
+    const i = (y*img.width + x) * 4;
+    return 0.299*img.data[i] + 0.587*img.data[i+1] + 0.114*img.data[i+2];
+  };
+  // Skin brightness from the cheeks, below where glasses sit.
+  const skin = [];
+  for (let sx = 0.3; sx <= 0.7; sx += 0.08) for (let sy = -0.95; sy <= -0.6; sy += 0.07)
+    for (const s of [-1,1]) { const l = lumAt(s*sx, sy); if (l >= 0) skin.push(l); }
+  skin.sort((a,b)=>a-b);
+  const skinLum = skin.length ? skin[skin.length>>1] : 140;
+  const L = new Float32Array(GW*GH);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++)
+    L[j*GW+i] = lumAt(X0 + (i+.5)/GW*(X1-X0), Y0 + (j+.5)/GH*(Y1-Y0));
+  const cw = (X1-X0)/GW, chh = (Y1-Y0)/GH;
+  const base = Math.max(20, Math.min(100, skinLum*0.5));   // relative to this person's skin, so it adapts to skin tone and lighting
+  // Try the skin-based cutoff first, then stricter ones that separate jet black from dark hair.
+  for (const thr of [base, base*0.62, base*0.4]){
+    const seen = new Uint8Array(GW*GH); let best = null;
+    for (let s = 0; s < GW*GH; s++){
+      if (seen[s] || L[s] < 0 || L[s] >= thr) continue;
+      let minI=GW, maxI=-1, minJ=GH, maxJ=-1, area=0; const cells=[]; const q=[s]; seen[s]=1;
+      while (q.length){
+        const c = q.pop(), i = c%GW, j = (c/GW)|0; cells.push(c); area++;
+        if (i<minI) minI=i; if (i>maxI) maxI=i; if (j<minJ) minJ=j; if (j>maxJ) maxJ=j;
+        for (const n of [c-1,c+1,c-GW,c+GW]){
+          if (n<0 || n>=GW*GH || seen[n]) continue;
+          if ((n===c-1 && i===0) || (n===c+1 && i===GW-1)) continue;
+          if (L[n] >= 0 && L[n] < thr){ seen[n]=1; q.push(n); }
+        }
+      }
+      if (area < 12) continue;
+      // The straps and hair can join the box into one dark shape. Keep only the columns
+      // that are nearly as tall as the tallest one, then judge what is left as a box.
+      const col = new Uint16Array(GW); let top = 0, peak = 0;
+      for (const c of cells){ const i = c%GW; if (++col[i] > top){ top = col[i]; peak = i; } }
+      let a = peak, b = peak;
+      while (a > 0 && col[a-1] >= top*0.55) a--;
+      while (b < GW-1 && col[b+1] >= top*0.55) b++;
+      if (a === 0 || b === GW-1) continue;                         // runs off the side: hair, not a box
+      // Now prove it is a bayit and not hair or shadow. All of these must hold:
+      let inside = 0, lo = GH, hi = -1; const rowN = new Uint16Array(GH), colN = new Uint16Array(GW), ins = [];
+      for (const c of cells){ const i = c%GW, j = (c/GW)|0; if (i >= a && i <= b){ inside++; rowN[j]++; colN[i]++; ins.push(L[c]); if (j<lo) lo=j; if (j>hi) hi=j; } }
+      const bw = b-a+1, bh = hi-lo+1, w = bw*cw, h = bh*chh, fill = inside/(bw*bh);
+      // 1. the size and squareness of a bayit, sitting over the forehead
+      if (w < 0.26 || w > 1.0 || h < 0.18 || h > 1.1 || w/h < 0.6 || w/h > 2.4) continue;   // small to large batim, roughly 16 to 63 mm
+      if (Math.abs(X0+(a+b+1)/2*cw) > 0.8) continue;
+      // 2. solid, with straight sides: nearly every row and column is filled edge to edge
+      if (fill < 0.78) continue;
+      let nR = 0, fR = 0, nC = 0, fC = 0; const mr = Math.ceil(bh*0.15), mc = Math.ceil(bw*0.15);
+      for (let j = lo+mr; j <= hi-mr; j++){ nR++; if (rowN[j] >= bw*0.8) fR++; }
+      for (let i = a+mc; i <= b-mc; i++){ nC++; if (colN[i] >= bh*0.8) fC++; }
+      if (fR < nR*0.85 || fC < nC*0.85) continue;
+      // 3. a hard edge: clearly brighter just outside it on at least two of below, left and right
+      const med = v => { v.sort((p,q)=>p-q); return v.length >= 4 ? v[v.length>>1] : -1; };
+      const band = (i0,i1,j0,j1) => { const v = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const l = lumAt(X0+(i+.5)*cw, Y0+(j+.5)*chh); if (l >= 0) v.push(l); } return med(v); };
+      const mi = med(ins), t = Math.max(3, Math.round(bw*0.2));
+      const bright = x => x >= Math.max(mi*1.7, mi+16);
+      if ([band(a,b,lo-2-t,lo-3), band(a-2-t,a-3,lo,hi), band(b+3,b+2+t,lo,hi)].filter(bright).length < 2) continue;
+      const score = inside*fill;
+      if (!best || score > best.score) best = {score, x0:X0+a*cw, x1:X0+(b+1)*cw, y0:Y0+lo*chh, y1:Y0+(hi+1)*chh};
+    }
+    if (best) return {...best, cx:(best.x0+best.x1)/2};
+  }
+  return null;
+}
+
+
+/* ---------- words ---------- */
+const WORDS = {
+  wait:["Looking for your face","","none","Looking for your face"],
+  noface:["Bring your face into view","","none","Looking for your face"],
+  far:["Move closer","","turn","Too far away"],
+  close:["Move back a little","","turn","Too close"],
+  high:["Raise the phone a little","","turn","Not all in view"],
+  low:["Lower the phone a little","","turn","Not all in view"],
+  side:["Move to the middle","","turn","Not all in view"],
+  turn:["Face the camera straight","","turn","Turn your head straight"],
+  notef:["No tefillin found","","ok","Face is straight"],
+  right:["Move it to your right","","ok","Face is straight"],
+  left:["Move it to your left","","ok","Face is straight"],
+  ok:["Centered","","ok","Face is straight"],
+};
+function setStatus(st, offset){
+  $("hud").dataset.s = st;
+  let [m, s, f, c] = WORDS[st];
+  if (offset != null){
+    const mm = Math.round(Math.abs(offset)*IPD_MM);
+    s = st === "ok" ? "within " + Math.max(mm,1) + " mm" : "about " + mm + " mm";
+    // The dot slides the way you see it: the live view is a mirror, a photo is not.
+    const side = (S.mirror ? -1 : 1) * Math.max(-0.5, Math.min(0.5, offset)) * 100;
+    $("dot").style.left = (50 + side) + "%";
+  }
+  if ($("msg").textContent !== m) $("msg").textContent = m;
+  $("sub").textContent = s;
+  $("chip").dataset.f = f;
+  if ($("chipText").textContent !== c) $("chipText").textContent = c;
+  // Success: the bayit has held center for 4 readings in a row. Show the check once, with a short buzz.
+  S.okRun = st === "ok" ? (S.okRun||0)+1 : 0;
+  if (S.okRun === 4){
+    $("done").classList.add("on");
+    try{ if (navigator.vibrate) navigator.vibrate([18,60,28]); else $("hap").click(); }catch(e){}   // Android buzzes; iPhone Safari gets a light tap where it allows one
+  } else if (S.okRun === 0) $("done").classList.remove("on");
+  S.status = st;
+}
+
+/* ---------- drawing ---------- */
+const WHITE = "rgba(255,255,255,.92)", GOOD = "#30d158", WARN = "#ffd60a";
+function fit(){
+  const r = view.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+  if (view.width !== w || view.height !== h){ view.width = w; view.height = h; }
+}
+const UNFIT = ["noface","far","close","high","low","side"];
+/* Faint white corner marks showing how big the face should be and where it goes. */
+function drawTarget(r, ox, oy, k){
+  const a = r.area, w = a.x1-a.x0, h = a.y1-a.y0, d = Math.max(FIT.min*1.15, Math.min(w*0.82/2.54, h*0.95/3.95));
+  const cx = ox+(a.x0+a.x1)/2*k, cy = oy+(a.y0+a.y1)/2*k, X = 1.27*d*k, Y = 1.975*d*k, L = 0.3*d*k;
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = Math.max(2, d*k*0.016); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = d*k*0.03;
+  for (const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    ctx.beginPath(); ctx.moveTo(cx+sx*(X-L), cy+sy*Y); ctx.lineTo(cx+sx*X, cy+sy*Y); ctx.lineTo(cx+sx*X, cy+sy*(Y-L)); ctx.stroke();
+  }
+  ctx.restore();
+}
+function draw(t){
+  if (S.mode === "idle") return;
+  requestAnimationFrame(draw);
+  fit();
+  const W = view.width, H = view.height, r = S.res;
+  if (!S.src || !S.sw) return;
+  // Live view fills the screen like a mirror; a photo is shown whole.
+  const sc = S.mode === "live" ? Math.max(W/S.sw, H/S.sh) : Math.min(W/S.sw, H/S.sh);
+  const ox = (W - S.sw*sc)/2, oy = (H - S.sh*sc)/2;
+  ctx.setTransform(1,0,0,1,0,0); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  ctx.fillStyle = "#0f1b2d"; ctx.fillRect(0,0,W,H);
+  if (S.mirror) ctx.setTransform(-1,0,0,1,W,0);
+  ctx.drawImage(S.src, ox, oy, S.sw*sc, S.sh*sc);
+  if (!r) return;
+  const k = S.sw / r.pw * sc;                                   // analysis pixels to screen pixels
+  if (S.mode === "live" && UNFIT.includes(r.status)) drawTarget(r, ox, oy, k);
+  if (!r.M) return;
+  const pt = p => [ox + p.x*k, oy + p.y*k];
+  const F = (fx,fy) => pt(r.toImg(fx,fy));
+  const st = r.status, u = r.d*k, unfit = UNFIT.includes(st), straight = st !== "turn" && !unfit;
+  const poly = pts => { ctx.beginPath(); pts.forEach((p,i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); };
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = u*0.03;
+
+  // face frame: four corner marks that turn green when you face the camera straight
+  const fr = r.frame, pad = 0.12, x0 = fr.x0-pad, x1 = fr.x1+pad, y0 = fr.y0-pad, y1 = fr.y1+0.6, cl = 0.22;
+  ctx.strokeStyle = straight ? GOOD : WARN; ctx.lineWidth = Math.max(2.5, u*0.028);
+  for (const [cx,cy,sx,sy] of [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){
+    poly([F(cx+sx*cl,cy), F(cx,cy), F(cx,cy+sy*cl)]); ctx.stroke();
+  }
+
+  // the eyes: two small soft gray dots joined by a faint line, nothing drawn around the eye itself
+  const GRAY = "rgba(210,214,222,.75)";
+  ctx.strokeStyle = GRAY; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1, u*0.009);
+  poly([pt(r.A), pt(r.B)]); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = GRAY;
+  for (const e of [r.A, r.B]){ ctx.beginPath(); ctx.arc(...pt(e), u*0.03, 0, 7); ctx.fill(); }
+
+  if (unfit) return;                                            // distance first, then the tefillin
+
+  // center line, from between the eyes up over the forehead
+  ctx.strokeStyle = st === "ok" ? GOOD : WHITE; ctx.lineWidth = Math.max(1.5, u*0.014);
+  poly([F(0,0), F(0,2.3)]); ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(...F(0,0), u*0.028, 0, 7); ctx.fill();
+
+  if (st === "notef"){
+    // no tefillin yet: a faint placeholder where the bayit goes
+    const g0 = r.hairline + 0.12, s = 0.3, pulse = 0.5 + 0.2*Math.sin(t/500);
+    poly([F(-s,g0), F(s,g0), F(s,g0+2*s), F(-s,g0+2*s)]); ctx.closePath();
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fill();
+    ctx.globalAlpha = pulse; ctx.setLineDash([u*0.06, u*0.05]); ctx.strokeStyle = WHITE; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  if (!r.box) return;
+  const b = S.smooth || r.box, e = 0.05, my = (b.y0+b.y1)/2;
+  // a very light glow around the bayit, so the tefillin itself stays visible
+  ctx.save();
+  ctx.globalAlpha = st === "ok" ? 0.55 : 0.3; ctx.strokeStyle = st === "ok" ? GOOD : "#fff";
+  ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = u*0.12; ctx.lineWidth = Math.max(1, u*0.01);
+  poly([F(b.x0-e,b.y0-e), F(b.x1+e,b.y0-e), F(b.x1+e,b.y1+e), F(b.x0-e,b.y1+e)]); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  if (st === "left" || st === "right"){
+    // arrows beside the bayit, marching toward the center line
+    const dir = b.cx > 0 ? -1 : 1, edge = dir < 0 ? b.x0 : b.x1, ph = (t/700) % 1;
+    ctx.strokeStyle = WARN; ctx.lineWidth = Math.max(3.5, u*0.06);
+    for (let i = 0; i < 3; i++){
+      const q = (i+ph)%3, x = edge + dir*(0.2 + 0.2*q);
+      ctx.globalAlpha = 0.3 + 0.7*(1 - Math.abs(q - 1.5)/1.5);
+      poly([F(x-dir*0.11, my+0.16), F(x, my), F(x-dir*0.11, my-0.16)]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- live loop ---------- */
+function absorb(res){
+  // Past a certain point the face can't be found at all. Keep the last distance hint up for a while instead of dropping it.
+  if (res.status === "noface"){
+    S.lost = (S.lost||0) + 1;
+    if ((S.fit === "far" || S.fit === "close") && S.lost <= 60) res = {...res, status:S.fit};
+    else S.fit = null;
+  } else { S.lost = 0; S.fit = UNFIT.includes(res.status) ? res.status : null; }
+  S.seen = res.box ? S.seen+1 : 0;
+  if (res.box && S.mode === "live" && S.seen < 3) res = {...res, box:null, status:"notef"};   // must be seen 3 times running
+  S.res = res;
+  if (res.box){
+    const a = S.mode === "live" ? 0.4 : 1, p = S.smooth;
+    S.smooth = p ? {x0:p.x0+(res.box.x0-p.x0)*a, x1:p.x1+(res.box.x1-p.x1)*a, y0:p.y0+(res.box.y0-p.y0)*a, y1:p.y1+(res.box.y1-p.y1)*a} : {...res.box};
+    S.smooth.cx = (S.smooth.x0+S.smooth.x1)/2;
+    const o = S.smooth.cx, tol = S.status === "ok" ? TOL*1.25 : TOL;   // a little stickiness so it does not flicker
+    const st = Math.abs(o) <= tol ? "ok" : (o > 0 ? "right" : "left");
+    res.status = st; setStatus(st, o);
+  } else { S.smooth = null; setStatus(res.status); }
+}
+async function liveLoop(){
+  while (S.mode === "live"){
+    if (video.readyState >= 2 && video.videoWidth){
+      S.sw = video.videoWidth; S.sh = video.videoHeight;
+      try { absorb(await analyze(video, S.sw, S.sh)); } catch(e){ console.error(e); }
+    }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+}
+function enter(mode){
+  S.mode = mode; S.res = null; S.fit = null; S.lost = 0; S.smooth = null; S.status = "wait"; S.seen = 0;
+  document.body.classList.toggle("is-live", mode === "live");
+  document.body.classList.toggle("is-photo", mode === "photo");
+  if (mode !== "idle"){ setStatus("wait"); requestAnimationFrame(draw); }
+}
+function stop(){
+  if (S.stream){ S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  video.srcObject = null; S.src = null; enter("idle");
+}
+
+$("startBtn").addEventListener("click", async () => {
+  const note = $("note"); note.textContent = "Starting the camera…";
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error("none"), {name:"NotAllowedError"});
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user", width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    S.stream = stream; video.srcObject = stream; await video.play();
+    await loadModels();
+    note.textContent = ""; S.src = video; S.mirror = true; enter("live"); liveLoop();
+  } catch (e) {
+    if (S.stream) stop();
+    note.textContent = e && e.name === "NotFoundError"
+      ? "No camera was found on this device."
+      : "The camera is blocked. Allow camera access for this page, or open it in Safari or Chrome.";
+  }
+});
+$("stopBtn").addEventListener("click", stop);
+$("helpBtn").addEventListener("click", () => $("how").showModal());
+$("howClose").addEventListener("click", () => $("how").close());
+$("how").addEventListener("click", e => { if (e.target === $("how")) $("how").close(); });   // a tap outside the box closes it too
+addEventListener("pagehide", stop);
+window.__feed = async img => { await loadModels(); if (S.mode !== "live"){ S.mirror = false; enter("live"); } S.src = img; S.sw = img.width; S.sh = img.height; S.seen = 3; const r = await analyze(img, img.width, img.height); absorb(r); return r.status; };
+// Test hook: lets a script hand the checker an image directly.
+window.__checkImage = async img => { await loadModels(); S.src = img; S.sw = img.width; S.sh = img.height; S.mirror = false; enter("photo"); const r = await analyze(img, img.width, img.height); absorb(r); return {status:r.status, offset:r.offset ?? null}; };
+</script>
+</body>
+</html>
